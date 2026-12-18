@@ -12,30 +12,69 @@ class Ps7ise < Formula
   depends_on macos: :ventura
 
   def install
-    # The tarball expands to a directory named PS7ISE-<version>-osx-arm64
-    # containing the app bundle. Find and install the .app bundle.
+    # The tarball extracts raw files (executable + libraries), not a .app bundle.
+    # We need to create a proper .app bundle structure.
     puts "Working directory: #{Dir.pwd}"
     puts "Contents: #{Dir.entries('.').join(', ')}"
     
-    # Find the app bundle - could be named "PS7 ISE.app" or "PS7_ISE"
-    app_dirs = Dir.glob("**/PS7*ISE*.app") + Dir.glob("**/PS7_ISE")
-    puts "Found app bundles: #{app_dirs.join(', ')}"
+    # Find the executable (PS7_ISE)
+    exe_path = Dir.glob("**/PS7_ISE").first
+    raise "Could not find PS7_ISE executable" unless exe_path
     
-    if app_dirs.empty?
-      raise "Could not find app bundle in extracted tarball"
+    puts "Found executable: #{exe_path}"
+    
+    # Create proper .app bundle structure
+    app_name = "PS7_ISE.app"
+    app_path = prefix/app_name
+    macos_dir = app_path/"Contents/MacOS"
+    resources_dir = app_path/"Contents/Resources"
+    
+    macos_dir.mkpath
+    resources_dir.mkpath
+    
+    # Copy executable to MacOS directory
+    FileUtils.cp(exe_path, macos_dir/"PS7_ISE")
+    File.chmod(0755, macos_dir/"PS7_ISE")
+    
+    # Copy all other extracted files to Resources (libraries, etc.)
+    # Skip the executable we already copied
+    Dir.glob("**/*").each do |f|
+      next if File.directory?(f) || f == exe_path
+      next if f.start_with?(".")
+      dest = resources_dir/File.basename(f)
+      FileUtils.cp(f, dest)
     end
     
-    app_dir = app_dirs.first
-    # Install from wherever the app was found
-    Dir.chdir(File.dirname(app_dir)) do
-      app_name = File.basename(app_dir)
-      prefix.install app_name
-      
-      # Symlink the executable into bin so `ps7ise` is on PATH.
-      # The executable might be named PS7_ISE (with underscore) or PS7 ISE
-      exe_name = File.exist?(prefix/app_name/"Contents/MacOS/PS7_ISE") ? "PS7_ISE" : "PS7 ISE"
-      bin.install_symlink prefix/app_name/"Contents/MacOS/#{exe_name}" => "ps7ise"
-    end
+    # Create Info.plist
+    info_plist = <<~PLIST
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      <plist version="1.0">
+      <dict>
+        <key>CFBundleExecutable</key>
+        <string>PS7_ISE</string>
+        <key>CFBundleIdentifier</key>
+        <string>com.hcw.ps7ise</string>
+        <key>CFBundleName</key>
+        <string>PS7 ISE</string>
+        <key>CFBundleVersion</key>
+        <string>#{version}</string>
+        <key>CFBundleShortVersionString</key>
+        <string>#{version}</string>
+        <key>CFBundlePackageType</key>
+        <string>APPL</string>
+        <key>LSMinimumSystemVersion</key>
+        <string>13.0</string>
+        <key>NSHighResolutionCapable</key>
+        <true/>
+      </dict>
+      </plist>
+    PLIST
+    
+    File.write(app_path/"Contents/Info.plist", info_plist)
+    
+    # Symlink the executable into bin
+    bin.install_symlink app_path/"Contents/MacOS/PS7_ISE" => "ps7ise"
   end
 
   def caveats
