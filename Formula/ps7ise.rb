@@ -13,17 +13,16 @@ class Ps7ise < Formula
 
   def install
     # The tarball expands to a directory named PS7ISE-<version>-osx-arm64
-    # containing PS7 ISE.app. Find and install the .app bundle.
-    # Debug: show what we're working with
+    # containing the app bundle. Find and install the .app bundle.
     puts "Working directory: #{Dir.pwd}"
     puts "Contents: #{Dir.entries('.').join(', ')}"
     
-    # Find the app bundle (could be in a versioned subdirectory or at root)
-    app_dirs = Dir.glob("**/PS7 ISE.app")
+    # Find the app bundle - could be named "PS7 ISE.app" or "PS7_ISE"
+    app_dirs = Dir.glob("**/PS7*ISE*.app") + Dir.glob("**/PS7_ISE")
     puts "Found app bundles: #{app_dirs.join(', ')}"
     
     if app_dirs.empty?
-      raise "Could not find PS7 ISE.app in extracted tarball"
+      raise "Could not find app bundle in extracted tarball"
     end
     
     app_dir = app_dirs.first
@@ -33,7 +32,9 @@ class Ps7ise < Formula
       prefix.install app_name
       
       # Symlink the executable into bin so `ps7ise` is on PATH.
-      bin.install_symlink prefix/app_name/"Contents/MacOS/PS7_ISE" => "ps7ise"
+      # The executable might be named PS7_ISE (with underscore) or PS7 ISE
+      exe_name = File.exist?(prefix/app_name/"Contents/MacOS/PS7_ISE") ? "PS7_ISE" : "PS7 ISE"
+      bin.install_symlink prefix/app_name/"Contents/MacOS/#{exe_name}" => "ps7ise"
     end
   end
 
