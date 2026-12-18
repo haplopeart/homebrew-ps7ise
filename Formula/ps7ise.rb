@@ -13,12 +13,15 @@ class Ps7ise < Formula
 
   def install
     # The tarball expands to a directory named PS7ISE-<version>-osx-arm64
-    # containing PS7 ISE.app. Install the whole .app bundle into the Cellar.
-    app_dir = "PS7 ISE.app"
-    prefix.install app_dir
+    # containing PS7 ISE.app. Find and install the .app bundle.
+    extracted_dir = Dir.glob("PS7ISE-*-osx-arm64").first
+    Dir.chdir(extracted_dir) do
+      app_dir = "PS7 ISE.app"
+      prefix.install app_dir
 
-    # Symlink the executable into bin so `ps7ise` is on PATH.
-    bin.install_symlink prefix/app_dir/"Contents/MacOS/PS7_ISE" => "ps7ise"
+      # Symlink the executable into bin so `ps7ise` is on PATH.
+      bin.install_symlink prefix/app_dir/"Contents/MacOS/PS7_ISE" => "ps7ise"
+    end
   end
 
   def caveats
