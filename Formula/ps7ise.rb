@@ -43,13 +43,13 @@ class Ps7ise < Formula
       PS7 ISE is unsigned and unnotarised. On first launch you must clear the
       quarantine flag:
 
-        xattr -dr com.apple.quarantine "$(brew --prefix)/opt/ps7ise/PS7 ISE.app"
+        xattr -dr com.apple.quarantine "$(brew --prefix)/opt/ps7ise/PS7_ISE"
 
       Background jobs (Start-Job) require one extra setup step. Run the
       `enable-jobs.sh` script inside the installed bundle, with a PowerShell 7
       (installed under Microsoft's licence) already present:
 
-        "$(brew --prefix)/opt/ps7ise/PS7 ISE.app/Contents/MacOS/enable-jobs.sh"
+        "$(brew --prefix)/opt/ps7ise/PS7_ISE/Contents/MacOS/enable-jobs.sh"
 
       The console pane is a prompt line, not a full terminal emulator. PSReadLine
       is not available at the prompt, and cursor keys do not navigate a TUI.
