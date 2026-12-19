@@ -36,13 +36,15 @@ class Ps7ise < Formula
     FileUtils.cp(exe_path, macos_dir/"PS7_ISE")
     File.chmod(0755, macos_dir/"PS7_ISE")
     
-    # Copy all other extracted files to Resources (libraries, etc.)
-    # Skip the executable we already copied
+    # Copy ALL files to BOTH MacOS (for engine - files MUST sit next to executable) 
+    # AND Resources (for .app bundle completeness)
     Dir.glob("**/*").each do |f|
       next if File.directory?(f) || f == exe_path
       next if f.start_with?(".")
-      dest = resources_dir/File.basename(f)
-      FileUtils.cp(f, dest)
+      dest_mac = macos_dir/File.basename(f)
+      dest_res = resources_dir/File.basename(f)
+      FileUtils.cp(f, dest_mac)
+      FileUtils.cp(f, dest_res)
     end
     
     # Create Info.plist
@@ -82,13 +84,13 @@ class Ps7ise < Formula
       PS7 ISE is unsigned and unnotarised. On first launch you must clear the
       quarantine flag:
 
-        xattr -dr com.apple.quarantine "$(brew --prefix)/opt/ps7ise/PS7_ISE"
+        xattr -dr com.apple.quarantine "$(brew --prefix)/opt/ps7ise/PS7_ISE.app"
 
       Background jobs (Start-Job) require one extra setup step. Run the
       `enable-jobs.sh` script inside the installed bundle, with a PowerShell 7
       (installed under Microsoft's licence) already present:
 
-        "$(brew --prefix)/opt/ps7ise/PS7_ISE/Contents/MacOS/enable-jobs.sh"
+        "$(brew --prefix)/opt/ps7ise/PS7_ISE.app/Contents/MacOS/enable-jobs.sh"
 
       The console pane is a prompt line, not a full terminal emulator. PSReadLine
       is not available at the prompt, and cursor keys do not navigate a TUI.
